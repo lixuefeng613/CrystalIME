@@ -1,0 +1,31 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build CrystalIME.exe
+        shell: pwsh
+        run: |
+          ./build.ps1
+          $hash = (Get-FileHash -Algorithm SHA256 bin/CrystalIME.exe).Hash.ToLower()
+          "$hash  CrystalIME.exe" | Set-Content -Path bin/SHA256SUMS.txt -Encoding ascii
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            bin/CrystalIME.exe
+            bin/SHA256SUMS.txt
+          generate_release_notes: true
