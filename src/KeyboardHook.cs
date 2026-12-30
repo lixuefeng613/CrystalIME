@@ -138,6 +138,7 @@ namespace CrystalIME
         {
             if (vk == VK_LSHIFT || vk == VK_RSHIFT)
             {
+                ReconcileStuckModifiers();
                 bool alreadyDown = (vk == VK_LSHIFT) ? _lShiftDown : _rShiftDown;
                 if (vk == VK_LSHIFT) _lShiftDown = true;
                 else _rShiftDown = true;
@@ -152,8 +153,6 @@ namespace CrystalIME
                     }
                     return;
                 }
-
-                ReconcileStuckModifiers();
 
                 bool otherShiftDown = (vk == VK_LSHIFT) ? _rShiftDown : _lShiftDown;
                 bool ctrlDown = IsCtrlDown();
@@ -192,6 +191,7 @@ namespace CrystalIME
 
             if (vk == VK_LCONTROL || vk == VK_RCONTROL)
             {
+                ReconcileStuckModifiers();
                 bool alreadyDown = (vk == VK_LCONTROL) ? _lCtrlDown : _rCtrlDown;
                 if (vk == VK_LCONTROL) _lCtrlDown = true;
                 else _rCtrlDown = true;
@@ -215,6 +215,7 @@ namespace CrystalIME
 
             if (vk == VK_LMENU || vk == VK_RMENU)
             {
+                ReconcileStuckModifiers();
                 bool alreadyDown = (vk == VK_LMENU) ? _lAltDown : _rAltDown;
                 if (vk == VK_LMENU) _lAltDown = true;
                 else _rAltDown = true;
@@ -238,6 +239,7 @@ namespace CrystalIME
 
             if (vk == VK_LWIN || vk == VK_RWIN)
             {
+                ReconcileStuckModifiers();
                 if (vk == VK_LWIN) _lWinDown = true;
                 else _rWinDown = true;
 
@@ -263,18 +265,26 @@ namespace CrystalIME
 
             if (vk == VK_SPACE)
             {
+                if (_spaceSwitchFired && !IsAsyncKeyDown(VK_SPACE))
+                {
+                    _spaceSwitchFired = false;
+                }
+
                 if (!_spaceSwitchFired)
                 {
+                    ReconcileStuckModifiers();
                     bool ctrlDown = IsCtrlDown();
-                    bool altDown = IsAltDown();
+                    bool altDown = IsAltDown() || IsAsyncKeyDown(VK_LMENU) || IsAsyncKeyDown(VK_RMENU);
                     bool winDown = IsWinDown();
+                    bool shiftDown = IsShiftDown() || IsAsyncKeyDown(VK_LSHIFT) || IsAsyncKeyDown(VK_RSHIFT);
 
-                    if ((ctrlDown && !altDown && !winDown) || (winDown && !ctrlDown && !altDown))
+                    if (!shiftDown && !altDown && ((ctrlDown && !winDown) || (winDown && !ctrlDown)))
                     {
                         _spaceSwitchFired = true;
                         RaiseImeSwitch();
                     }
                 }
+                return;
             }
         }
 
@@ -306,6 +316,8 @@ namespace CrystalIME
                     RaiseImeSwitch();
                     return;
                 }
+
+                ReconcileStuckModifiers();
 
                 bool canFireSolo = _shiftAlone
                     && vk == _activeShiftVk
@@ -379,12 +391,19 @@ namespace CrystalIME
 
         private void ReconcileStuckModifiers()
         {
+            if (_lShiftDown && !IsAsyncKeyDown(VK_LSHIFT)) _lShiftDown = false;
+            if (_rShiftDown && !IsAsyncKeyDown(VK_RSHIFT)) _rShiftDown = false;
             if (_lWinDown && !IsAsyncKeyDown(VK_LWIN)) _lWinDown = false;
             if (_rWinDown && !IsAsyncKeyDown(VK_RWIN)) _rWinDown = false;
             if (_lCtrlDown && !IsAsyncKeyDown(VK_LCONTROL)) _lCtrlDown = false;
             if (_rCtrlDown && !IsAsyncKeyDown(VK_RCONTROL)) _rCtrlDown = false;
             if (_lAltDown && !IsAsyncKeyDown(VK_LMENU)) _lAltDown = false;
             if (_rAltDown && !IsAsyncKeyDown(VK_RMENU)) _rAltDown = false;
+        }
+
+        private bool IsShiftDown()
+        {
+            return _lShiftDown || _rShiftDown;
         }
 
         private bool IsCtrlDown()
